@@ -26,7 +26,7 @@ const getDashboardStats = async (req, res) => {
     const systemConfig = await SystemConfig.findOne();
     const revenueResetDate = systemConfig?.revenueResetDate || null;
 
-    // 2. Revenue Calculation (filtered by revenueResetDate if active)
+    // 2. Dashboard Total Revenue Card Calculation (filtered by revenueResetDate if active)
     const revenueMatch = { status: 'approved' };
     if (revenueResetDate) {
       revenueMatch.$or = [
@@ -41,23 +41,16 @@ const getDashboardStats = async (req, res) => {
     ]);
     const totalRevenue = revenueResult.length > 0 ? revenueResult[0].total : 0;
 
-    // 3. Monthly Revenue History (Last 6 Months)
-    const sixMonthsAgo = new Date();
-    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
-    
-    const monthlyMatch = {
-      status: 'approved',
-      createdAt: { $gte: sixMonthsAgo }
-    };
-    if (revenueResetDate) {
-      monthlyMatch.$or = [
-        { updatedAt: { $gt: revenueResetDate } },
-        { createdAt: { $gt: revenueResetDate } }
-      ];
-    }
+    // 2b. Unfiltered All-Time Revenue (preserved for Reports & Analytics)
+    const allTimeRevenueResult = await Payment.aggregate([
+      { $match: { status: 'approved' } },
+      { $group: { _id: null, total: { $sum: '$amount' } } }
+    ]);
+    const allTimeRevenue = allTimeRevenueResult.length > 0 ? allTimeRevenueResult[0].total : 0;
 
+    // 3. Monthly Revenue History (Always preserved for every month across Analytics & Reports, unaffected by dashboard reset)
     const monthlyRevenue = await Payment.aggregate([
-      { $match: monthlyMatch },
+      { $match: { status: 'approved' } },
       {
         $group: {
           _id: { $dateToString: { format: '%b %Y', date: '$createdAt' } },
@@ -138,6 +131,7 @@ const getDashboardStats = async (req, res) => {
         pendingPayments,
         todayRegistrations,
         totalRevenue,
+        allTimeRevenue,
         revenueResetDate
       },
       charts: {
@@ -167,7 +161,7 @@ const resetRevenue = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      message: 'Total revenue counter has been reset to ₹0 successfully.',
+      message: 'Dashboard total revenue card reset to ₹0. Monthly revenue reports & analytics remain preserved.',
       revenueResetDate: resetTimestamp
     });
   } catch (error) {

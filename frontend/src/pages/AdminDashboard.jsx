@@ -132,20 +132,10 @@ export default function AdminDashboard() {
             
             {/* Monthly Revenue (2 cols) */}
             <div className="lg:col-span-2 glass-panel p-6 rounded-2xl border border-white/5">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xs font-bold text-white uppercase tracking-widest flex items-center gap-2">
-                  <FiTrendingUp className="text-gold-500" />
-                  Monthly Revenue Analytics
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setResetModalOpen(true)}
-                  className="px-3 py-1 rounded-lg bg-red-600/10 hover:bg-red-600 text-red-500 hover:text-white border border-red-500/20 hover:border-red-500 text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer"
-                >
-                  <FiRotateCcw size={12} />
-                  Reset Revenue
-                </button>
-              </div>
+              <h3 className="text-xs font-bold text-white uppercase tracking-widest mb-6 flex items-center gap-2">
+                <FiTrendingUp className="text-gold-500" />
+                Monthly Revenue Analytics
+              </h3>
               <div className="h-64 w-full">
                 {charts.revenueHistory.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">

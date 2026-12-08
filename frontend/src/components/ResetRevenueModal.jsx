@@ -107,10 +107,10 @@ export default function ResetRevenueModal({
           <FiAlertTriangle className="text-red-500 flex-shrink-0 mt-0.5" size={16} />
           <div>
             <p className="font-semibold text-white mb-1">
-              Are you sure you want to reset the revenue counter to ₹0?
+              Are you sure you want to reset the Dashboard Total Revenue card to ₹0?
             </p>
             <p className="text-gray-400 text-[11px]">
-              This restarts the total revenue counter for a new financial period. All member subscription history, payment proofs, and receipts will remain safely saved in the system.
+              This clears only the Total Revenue card displayed on the Dashboard. Every month&apos;s revenue in Monthly Revenue Analytics and Reports, as well as payment proofs and receipts, will remain safely preserved.
             </p>
           </div>
         </div>
