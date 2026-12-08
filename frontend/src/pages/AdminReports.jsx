@@ -210,10 +210,15 @@ export default function AdminReports() {
           {/* Revenue Logs table card */}
           <div className="glass-panel p-6 rounded-2xl border border-white/5 flex flex-col justify-between">
             <div>
-              <h3 className="text-xs font-bold text-white uppercase tracking-widest mb-4 flex items-center gap-2">
-                <FiTrendingUp className="text-gold-500" />
-                Monthly Revenue Audits
-              </h3>
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-xs font-bold text-white uppercase tracking-widest flex items-center gap-2">
+                  <FiTrendingUp className="text-gold-500" />
+                  Monthly Revenue Audits
+                </h3>
+                <span className="text-[10px] text-gray-500 uppercase tracking-wider font-semibold">
+                  From 11 Nov 2026
+                </span>
+              </div>
               
               <div className="flex flex-col gap-3">
                 {charts.revenueHistory.length > 0 ? (

@@ -48,12 +48,18 @@ const getDashboardStats = async (req, res) => {
     ]);
     const allTimeRevenue = allTimeRevenueResult.length > 0 ? allTimeRevenueResult[0].total : 0;
 
-    // 3. Monthly Revenue History (Always preserved for every month across Analytics & Reports, unaffected by dashboard reset)
+    // 3. Monthly Revenue History (Calculated only from 11 November 2026 onward, unaffected by dashboard reset)
+    const monthlyRevenueStartDate = new Date('2026-11-11T00:00:00.000+05:30');
     const monthlyRevenue = await Payment.aggregate([
-      { $match: { status: 'approved' } },
+      {
+        $match: {
+          status: 'approved',
+          createdAt: { $gte: monthlyRevenueStartDate }
+        }
+      },
       {
         $group: {
-          _id: { $dateToString: { format: '%b %Y', date: '$createdAt' } },
+          _id: { $dateToString: { format: '%b %Y', date: '$createdAt', timezone: '+05:30' } },
           dateRaw: { $min: '$createdAt' },
           revenue: { $sum: '$amount' }
         }

@@ -132,10 +132,15 @@ export default function AdminDashboard() {
             
             {/* Monthly Revenue (2 cols) */}
             <div className="lg:col-span-2 glass-panel p-6 rounded-2xl border border-white/5">
-              <h3 className="text-xs font-bold text-white uppercase tracking-widest mb-6 flex items-center gap-2">
-                <FiTrendingUp className="text-gold-500" />
-                Monthly Revenue Analytics
-              </h3>
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-xs font-bold text-white uppercase tracking-widest flex items-center gap-2">
+                  <FiTrendingUp className="text-gold-500" />
+                  Monthly Revenue Analytics
+                </h3>
+                <span className="text-[10px] text-gray-500 uppercase tracking-wider font-semibold">
+                  From 11 Nov 2026
+                </span>
+              </div>
               <div className="h-64 w-full">
                 {charts.revenueHistory.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
