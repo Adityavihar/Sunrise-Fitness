@@ -26,8 +26,14 @@ const getDashboardStats = async (req, res) => {
     const systemConfig = await SystemConfig.findOne();
     const revenueResetDate = systemConfig?.revenueResetDate || null;
 
-    // 2. Dashboard Total Revenue Card Calculation (filtered by revenueResetDate if active)
-    const revenueMatch = { status: 'approved' };
+    // Baseline cutoff date: exclude pre-launch/July 2026 payments and calculate revenue only from 11 Nov 2026 onward
+    const revenueStartDate = new Date('2026-11-11T00:00:00.000+05:30');
+
+    // 2. Dashboard Total Revenue Card Calculation (from 11 Nov 2026, further filtered by revenueResetDate if active)
+    const revenueMatch = {
+      status: 'approved',
+      createdAt: { $gte: revenueStartDate }
+    };
     if (revenueResetDate) {
       revenueMatch.$or = [
         { updatedAt: { $gt: revenueResetDate } },
@@ -41,20 +47,24 @@ const getDashboardStats = async (req, res) => {
     ]);
     const totalRevenue = revenueResult.length > 0 ? revenueResult[0].total : 0;
 
-    // 2b. Unfiltered All-Time Revenue (preserved for Reports & Analytics)
+    // 2b. Full Revenue from 11 Nov 2026 onward (preserved for Reports & PDF Summary, unaffected by dashboard reset)
     const allTimeRevenueResult = await Payment.aggregate([
-      { $match: { status: 'approved' } },
+      {
+        $match: {
+          status: 'approved',
+          createdAt: { $gte: revenueStartDate }
+        }
+      },
       { $group: { _id: null, total: { $sum: '$amount' } } }
     ]);
     const allTimeRevenue = allTimeRevenueResult.length > 0 ? allTimeRevenueResult[0].total : 0;
 
     // 3. Monthly Revenue History (Calculated only from 11 November 2026 onward, unaffected by dashboard reset)
-    const monthlyRevenueStartDate = new Date('2026-11-11T00:00:00.000+05:30');
     const monthlyRevenue = await Payment.aggregate([
       {
         $match: {
           status: 'approved',
-          createdAt: { $gte: monthlyRevenueStartDate }
+          createdAt: { $gte: revenueStartDate }
         }
       },
       {
