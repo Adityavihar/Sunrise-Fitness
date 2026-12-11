@@ -2,12 +2,16 @@ const User = require('../models/User');
 const Payment = require('../models/Payment');
 const Plan = require('../models/Plan');
 const SystemConfig = require('../models/SystemConfig');
+const { syncExpiredMemberships } = require('../utils/membershipUtils');
 
 // @desc    Get dashboard metrics & statistical reports (Admin only)
 // @route   GET /api/reports/dashboard
 // @access  Private/Admin
 const getDashboardStats = async (req, res) => {
   try {
+    // Ensure expired memberships are reflected before compiling dashboard counts
+    await syncExpiredMemberships();
+
     // 1. Basic Counts
     const totalMembers = await User.countDocuments({ role: 'member' });
     const activeMembers = await User.countDocuments({ role: 'member', membershipStatus: 'active' });

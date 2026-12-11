@@ -117,34 +117,34 @@ export default function Profile() {
               </p>
             </div>
             <div>
-              <span className="text-[9px] uppercase tracking-widest text-gray-500 font-semibold">Date of Joining</span>
-              <p className="text-xs text-gray-300 mt-1">
-                {user?.joinDate
-                  ? new Date(user.joinDate).toLocaleDateString()
-                  : user?.createdAt
-                  ? new Date(user.createdAt).toLocaleDateString()
-                  : 'N/A'}
-              </p>
-            </div>
-            <div>
               <span className="text-[9px] uppercase tracking-widest text-gray-500 font-semibold">Status</span>
               <span className={`inline-flex items-center gap-1.5 text-xs mt-1 capitalize font-semibold ${
-                user?.membershipStatus === 'active' ? 'text-green-500' : 'text-yellow-500'
+                user?.membershipStatus === 'active'
+                  ? 'text-green-500'
+                  : user?.membershipStatus === 'expired' || user?.membershipStatus === 'suspended'
+                  ? 'text-red-500'
+                  : 'text-yellow-500'
               }`}>
-                <span className={`w-1.5 h-1.5 rounded-full ${user?.membershipStatus === 'active' ? 'bg-green-500' : 'bg-yellow-500 animate-pulse'}`}></span>
+                <span className={`w-1.5 h-1.5 rounded-full ${
+                  user?.membershipStatus === 'active'
+                    ? 'bg-green-500'
+                    : user?.membershipStatus === 'expired' || user?.membershipStatus === 'suspended'
+                    ? 'bg-red-500'
+                    : 'bg-yellow-500 animate-pulse'
+                }`}></span>
                 {user?.membershipStatus || 'Inactive'}
               </span>
             </div>
-            {user?.membershipStatus === 'active' && (
+            {(user?.membershipStart || user?.membershipExpiry) && (
               <>
                 <div>
-                  <span className="text-[9px] uppercase tracking-widest text-gray-500 font-semibold">Start Date</span>
+                  <span className="text-[9px] uppercase tracking-widest text-gray-500 font-semibold">Membership Start Date</span>
                   <p className="text-xs text-gray-300 mt-1">
                     {user.membershipStart ? new Date(user.membershipStart).toLocaleDateString() : 'N/A'}
                   </p>
                 </div>
                 <div>
-                  <span className="text-[9px] uppercase tracking-widest text-gray-500 font-semibold">Expiry Date</span>
+                  <span className="text-[9px] uppercase tracking-widest text-gray-500 font-semibold">Membership End Date</span>
                   <p className="text-xs text-gray-300 mt-1">
                     {user.membershipExpiry ? new Date(user.membershipExpiry).toLocaleDateString() : 'N/A'}
                   </p>

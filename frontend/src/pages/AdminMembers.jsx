@@ -11,7 +11,10 @@ const formatDateForInput = (dateVal) => {
   try {
     const d = new Date(dateVal);
     if (isNaN(d.getTime())) return '';
-    return d.toISOString().split('T')[0];
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   } catch (e) {
     return '';
   }
@@ -99,7 +102,6 @@ export default function AdminMembers() {
   const handleOpenEdit = (member) => {
     setEditMember({
       ...member,
-      joinDate: formatDateForInput(member.joinDate || member.createdAt),
       membershipStart: formatDateForInput(member.membershipStart),
       membershipExpiry: formatDateForInput(member.membershipExpiry)
     });
@@ -215,10 +217,10 @@ export default function AdminMembers() {
               <tr className="border-b border-white/5 bg-gym-gray/40 text-[10px] uppercase font-bold text-gray-400 tracking-wider">
                 <th className="py-4 px-6">Member Profile</th>
                 <th className="py-4 px-6">Phone / Contact</th>
-                <th className="py-4 px-6">Date Joined</th>
+                <th className="py-4 px-6">Start Date</th>
                 <th className="py-4 px-6">Status</th>
                 <th className="py-4 px-6">Active Plan</th>
-                <th className="py-4 px-6">Expiry Date</th>
+                <th className="py-4 px-6">End Date</th>
                 <th className="py-4 px-6 text-right">Actions</th>
               </tr>
             </thead>
@@ -243,13 +245,11 @@ export default function AdminMembers() {
                   {/* Phone */}
                   <td className="py-4 px-6 font-medium text-gray-300">{member.phone}</td>
 
-                  {/* Date Joined */}
+                  {/* Start Date */}
                   <td className="py-4 px-6 font-medium text-gray-300">
                     <span className="text-white font-semibold">
-                      {member.joinDate
-                        ? new Date(member.joinDate).toLocaleDateString()
-                        : member.createdAt
-                        ? new Date(member.createdAt).toLocaleDateString()
+                      {member.membershipStart
+                        ? new Date(member.membershipStart).toLocaleDateString()
                         : 'N/A'}
                     </span>
                   </td>
@@ -259,7 +259,7 @@ export default function AdminMembers() {
                     <span className={`inline-block px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider ${
                       member.membershipStatus === 'active'
                         ? 'bg-green-500/10 border border-green-500/30 text-green-500'
-                        : member.membershipStatus === 'suspended'
+                        : member.membershipStatus === 'suspended' || member.membershipStatus === 'expired'
                         ? 'bg-red-500/10 border border-red-500/30 text-red-500'
                         : 'bg-yellow-500/10 border border-yellow-500/30 text-yellow-500'
                     }`}>
@@ -340,7 +340,7 @@ export default function AdminMembers() {
             <div>
               <span className="text-[10px] font-bold uppercase tracking-widest text-gold-500">Member Editor</span>
               <h3 className="text-sm font-bold text-white uppercase tracking-widest mt-0.5">
-                Modify Member Profile & Joining Dates
+                Modify Member Profile &amp; Membership Dates
               </h3>
             </div>
 
@@ -398,54 +398,54 @@ export default function AdminMembers() {
               </div>
             </div>
 
-            {/* Joining & Membership Dates Box */}
+            {/* Membership Start & End Dates Box */}
             <div className="p-3.5 rounded-xl bg-black/40 border border-gold-500/20 flex flex-col gap-3">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] uppercase font-bold text-gold-500 tracking-wider flex items-center gap-1.5">
                   <FiCalendar size={12} />
-                  Joining & Membership Dates
+                  Membership Period Dates
                 </span>
-                <span className="text-[9px] text-gray-400">Gym Join Date Override</span>
+                <span className="text-[9px] text-gray-400">Start &amp; End Date</span>
               </div>
 
-              <div>
-                <label className="block text-[9px] uppercase tracking-wider text-gray-300 mb-1 font-semibold">
-                  Date of Joining (Physical / Gym Join Date) *
-                </label>
-                <input
-                  type="date"
-                  required
-                  value={editMember.joinDate || ''}
-                  onChange={(e) => setEditMember({ ...editMember, joinDate: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl bg-gym-dark border border-gold-500/40 text-xs text-white focus:border-gold-500 focus:outline-none"
-                />
-                <span className="text-[9px] text-gray-400 mt-1 block">
-                  Set the actual date member joined the gym (useful when member joins & pays in person before registering online).
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[9px] uppercase tracking-wider text-gray-400 mb-1 font-semibold">
+                  <label className="block text-[9px] uppercase tracking-wider text-gray-300 mb-1 font-semibold">
                     Membership Start Date
                   </label>
                   <input
                     type="date"
                     value={editMember.membershipStart || ''}
                     onChange={(e) => setEditMember({ ...editMember, membershipStart: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-gym-dark border border-white/10 text-xs text-white focus:border-gold-500 focus:outline-none"
+                    className="w-full px-3 py-2.5 rounded-xl bg-gym-dark border border-gold-500/30 text-xs text-white focus:border-gold-500 focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[9px] uppercase tracking-wider text-gray-400 mb-1 font-semibold">
-                    Membership Expiry Date
+                  <label className="block text-[9px] uppercase tracking-wider text-gray-300 mb-1 font-semibold">
+                    Membership End Date
                   </label>
                   <input
                     type="date"
                     value={editMember.membershipExpiry || ''}
-                    onChange={(e) => setEditMember({ ...editMember, membershipExpiry: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-gym-dark border border-white/10 text-xs text-white focus:border-gold-500 focus:outline-none"
+                    onChange={(e) => {
+                      const nextDateStr = e.target.value;
+                      let nextStatus = editMember.membershipStatus;
+                      if (nextDateStr) {
+                        const endOfPickedDay = new Date(`${nextDateStr}T23:59:59.999+05:30`);
+                        if (endOfPickedDay < new Date() && nextStatus === 'active') {
+                          nextStatus = 'expired';
+                        } else if (endOfPickedDay >= new Date() && nextStatus === 'expired') {
+                          nextStatus = 'active';
+                        }
+                      }
+                      setEditMember({
+                        ...editMember,
+                        membershipExpiry: nextDateStr,
+                        membershipStatus: nextStatus
+                      });
+                    }}
+                    className="w-full px-3 py-2.5 rounded-xl bg-gym-dark border border-gold-500/30 text-xs text-white focus:border-gold-500 focus:outline-none"
                   />
                 </div>
               </div>

@@ -42,8 +42,7 @@ const registerUser = async (req, res) => {
       age: age ? Number(age) : null,
       gender: gender || '',
       height: height ? Number(height) : null,
-      weight: weight ? Number(weight) : null,
-      joinDate: new Date()
+      weight: weight ? Number(weight) : null
     });
 
     // Record initial BMI if height and weight are provided
@@ -103,6 +102,16 @@ const loginUser = async (req, res) => {
     // If user is suspended, block login
     if (user.membershipStatus === 'suspended') {
       return res.status(403).json({ success: false, message: 'Your account has been suspended. Please contact the administrator.' });
+    }
+
+    // Automatically mark active membership as expired if expiry date has passed
+    if (
+      user.role === 'member' &&
+      user.membershipStatus === 'active' &&
+      user.membershipExpiry &&
+      new Date(user.membershipExpiry) < new Date()
+    ) {
+      user.membershipStatus = 'expired';
     }
 
     // Record login timestamp
@@ -216,6 +225,17 @@ const verifyUser = async (req, res) => {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
 
+    // Automatically mark active membership as expired if expiry date has passed
+    if (
+      user.role === 'member' &&
+      user.membershipStatus === 'active' &&
+      user.membershipExpiry &&
+      new Date(user.membershipExpiry) < new Date()
+    ) {
+      user.membershipStatus = 'expired';
+      await user.save();
+    }
+
     res.status(200).json({
       success: true,
       user: {
@@ -231,7 +251,6 @@ const verifyUser = async (req, res) => {
         weight: user.weight,
         membershipStatus: user.membershipStatus,
         membershipPlan: user.membershipPlan,
-        joinDate: user.joinDate || user.createdAt,
         membershipStart: user.membershipStart,
         membershipExpiry: user.membershipExpiry,
         bmiHistory: user.bmiHistory,

@@ -1,10 +1,21 @@
 const User = require('../models/User');
+const { syncExpiredMemberships } = require('../utils/membershipUtils');
+
+const parseAdminDate = (dateStr, endOfDay = false) => {
+  if (!dateStr) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+    return new Date(`${dateStr}${endOfDay ? 'T23:59:59.999+05:30' : 'T00:00:00.000+05:30'}`);
+  }
+  return new Date(dateStr);
+};
 
 // @desc    Get all members (Admin only)
 // @route   GET /api/members
 // @access  Private/Admin
 const getAllMembers = async (req, res) => {
   try {
+    await syncExpiredMemberships();
+
     const { search, status, role } = req.query;
     let query = { role: 'member' }; // Default to members only
 
@@ -41,6 +52,7 @@ const getAllMembers = async (req, res) => {
 // @access  Private/Admin
 const getMemberById = async (req, res) => {
   try {
+    await syncExpiredMemberships();
     const member = await User.findById(req.params.id).select('-password').populate('membershipPlan');
     if (!member) {
       return res.status(404).json({ success: false, message: 'Member not found' });
@@ -136,14 +148,16 @@ const updateMember = async (req, res) => {
       if (req.body.password && req.body.password.trim() !== '') {
         user.password = req.body.password;
       }
-      if (req.body.joinDate !== undefined) {
-        user.joinDate = req.body.joinDate ? new Date(req.body.joinDate) : (user.joinDate || user.createdAt);
-      }
       if (req.body.membershipStart !== undefined) {
-        user.membershipStart = req.body.membershipStart ? new Date(req.body.membershipStart) : null;
+        user.membershipStart = req.body.membershipStart ? parseAdminDate(req.body.membershipStart, false) : null;
       }
       if (req.body.membershipExpiry !== undefined) {
-        user.membershipExpiry = req.body.membershipExpiry ? new Date(req.body.membershipExpiry) : null;
+        user.membershipExpiry = req.body.membershipExpiry ? parseAdminDate(req.body.membershipExpiry, true) : null;
+      }
+
+      // Ensure expired date is reflected as 'expired' status if marked active
+      if (user.membershipStatus === 'active' && user.membershipExpiry && user.membershipExpiry < new Date()) {
+        user.membershipStatus = 'expired';
       }
     }
 
@@ -165,7 +179,6 @@ const updateMember = async (req, res) => {
         weight: user.weight,
         membershipStatus: user.membershipStatus,
         membershipPlan: user.membershipPlan,
-        joinDate: user.joinDate || user.createdAt,
         membershipStart: user.membershipStart,
         membershipExpiry: user.membershipExpiry,
         bmiHistory: user.bmiHistory,
@@ -287,17 +300,17 @@ const deleteMember = async (req, res) => {
 // @access  Private/Admin
 const exportMembersCsv = async (req, res) => {
   try {
+    await syncExpiredMemberships();
     const Payment = require('../models/Payment');
     const members = await User.find({ role: 'member' }).populate('membershipPlan');
 
     // Create CSV header
-    let csvContent = 'Name,Email,Phone,Age,Gender,Date Joined,Status,Membership Plan,Period (Start),Period (Expiry),Amount to be Paid,Paid Status,Payment Submission Date,Payment Submission Day,Payment Submission Time,Last Payment Ref,Login Times History,Logout Times History\n';
+    let csvContent = 'Name,Email,Phone,Age,Gender,Status,Membership Plan,Period (Start),Period (Expiry),Amount to be Paid,Paid Status,Payment Submission Date,Payment Submission Day,Payment Submission Time,Last Payment Ref,Login Times History,Logout Times History\n';
 
     // Populate lines
     for (let i = 0; i < members.length; i++) {
       const member = members[i];
       const planName = member.membershipPlan ? member.membershipPlan.name : 'None';
-      const joined = member.joinDate ? new Date(member.joinDate).toLocaleDateString() : (member.createdAt ? new Date(member.createdAt).toLocaleDateString() : 'N/A');
       const start = member.membershipStart ? new Date(member.membershipStart).toLocaleDateString() : 'N/A';
       const expiry = member.membershipExpiry ? new Date(member.membershipExpiry).toLocaleDateString() : 'N/A';
 
@@ -345,7 +358,6 @@ const exportMembersCsv = async (req, res) => {
         `"${member.phone.replace(/"/g, '""')}"`,
         member.age || 'N/A',
         member.gender || 'N/A',
-        `"${joined}"`,
         member.membershipStatus,
         `"${planName.replace(/"/g, '""')}"`,
         `"${start}"`,
